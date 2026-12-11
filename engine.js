@@ -54,6 +54,15 @@
     var total = 0;
     var detail = [];
 
+    var seenPair = {};
+    // A pair rule (avoid, buddy) is one rule even when both students list it, so count it once.
+    function firstTime(kind, a, b) {
+      var k = kind + ':' + (a < b ? a + '|' + b : b + '|' + a);
+      if (seenPair[k]) return false;
+      seenPair[k] = true;
+      return true;
+    }
+
     layout.forEach(function (s) {
       var st = s.student;
       if (!st) return;
@@ -63,26 +72,19 @@
       if (st.aisle && !s.aisle) {
         total += R.aisleWeight; detail.push({ type: 'aisle', student: st.id, cost: R.aisleWeight });
       }
-      if (st.avoid) {
-        st.avoid.forEach(function (other) {
-          var o = byId[other];
-          if (!o) return;
-          var d = manhattan(s, o.seat);
-          if (d <= 1) { total += R.avoidWeight; detail.push({ type: 'avoid', student: st.id, other: other, cost: R.avoidWeight }); }
-        });
-      }
+      (st.avoid || []).forEach(function (other) {
+        var o = byId[other];
+        if (!o || !firstTime('avoid', st.id, other)) return;
+        if (manhattan(s, o.seat) <= 1) { total += R.avoidWeight; detail.push({ type: 'avoid', student: st.id, other: other, cost: R.avoidWeight }); }
+      });
       if (st.buddy) {
         var b = byId[st.buddy];
-        if (b) {
-          var dist = manhattan(s, b.seat);
-          var pen = Math.max(0, dist - 1) * R.buddyWeight;
+        if (b && firstTime('buddy', st.id, st.buddy)) {
+          var pen = Math.max(0, manhattan(s, b.seat) - 1) * R.buddyWeight;
           if (pen) { total += pen; detail.push({ type: 'buddy', student: st.id, other: st.buddy, cost: pen }); }
         }
       }
     });
-    // Buddy pairs are counted from both sides; halve that part so one pair costs once.
-    var buddyCost = detail.filter(function (d) { return d.type === 'buddy'; }).reduce(function (a, d) { return a + d.cost; }, 0);
-    total -= buddyCost / 2;
     return { total: Math.round(total * 100) / 100, detail: detail };
   }
 
@@ -148,26 +150,96 @@
     return { ok: true };
   }
 
-  function violations(layout, rules) {
+  var TEXT = {
+    ko: {
+      front: function (n, row) { return n + ' — 앞자리 필요(현재 ' + row + '행)'; },
+      aisle: function (n) { return n + ' — 통로 쪽 자리 필요'; },
+      avoid: function (a, b) { return a + ' ↔ ' + b + ' — 떨어뜨려야 함'; },
+      buddy: function (a, b, d) { return a + ' ↔ ' + b + ' — 붙여야 함(' + d + '칸)'; }
+    },
+    en: {
+      front: function (n, row) { return n + ' — needs the front (now row ' + row + ')'; },
+      aisle: function (n) { return n + ' — needs an aisle seat'; },
+      avoid: function (a, b) { return a + ' ↔ ' + b + ' — must be apart'; },
+      buddy: function (a, b, d) { return a + ' ↔ ' + b + ' — should sit together (' + d + ' seats apart)'; }
+    }
+  };
+
+  /** Every rule the layout breaks, in plain words, each pair listed once. */
+  function violations(layout, rules, lang) {
     var R = Object.assign({}, DEFAULT_RULES, rules || {});
+    var T = TEXT[lang] || TEXT.ko;
     var res = [];
     var byId = {};
+    var seenPair = {};
+    function firstTime(kind, a, b) {
+      var k = kind + ':' + (a < b ? a + '|' + b : b + '|' + a);
+      if (seenPair[k]) return false;
+      seenPair[k] = true;
+      return true;
+    }
     layout.forEach(function (s) { if (s.student) byId[s.student.id] = s; });
     layout.forEach(function (s) {
       var st = s.student;
       if (!st) return;
-      if (st.front && s.row >= R.frontRows) res.push({ student: st, kind: 'front', text: st.name + ' — 앞자리 필요(현재 ' + (s.row + 1) + '행)' });
-      if (st.aisle && !s.aisle) res.push({ student: st, kind: 'aisle', text: st.name + ' — 통로 자리 필요' });
+      if (st.front && s.row >= R.frontRows) res.push({ student: st, kind: 'front', text: T.front(st.name, s.row + 1) });
+      if (st.aisle && !s.aisle) res.push({ student: st, kind: 'aisle', text: T.aisle(st.name) });
       (st.avoid || []).forEach(function (o) {
         var t = byId[o];
-        if (t && manhattan(s, t) <= 1) res.push({ student: st, kind: 'avoid', text: st.name + ' ↔ ' + t.student.name + ' — 떨어뜨려야 함' });
+        if (t && firstTime('avoid', st.id, o) && manhattan(s, t) <= 1) res.push({ student: st, other: t.student, kind: 'avoid', text: T.avoid(st.name, t.student.name) });
       });
       if (st.buddy) {
         var b = byId[st.buddy];
-        if (b && manhattan(s, b) > 1) res.push({ student: st, kind: 'buddy', text: st.name + ' ↔ ' + b.student.name + ' — 붙여야 함(' + manhattan(s, b) + '칸)' });
+        if (b && firstTime('buddy', st.id, st.buddy) && manhattan(s, b) > 1) res.push({ student: st, other: b.student, kind: 'buddy', text: T.buddy(st.name, b.student.name, manhattan(s, b)) });
       }
     });
     return res;
+  }
+
+  /** A roster from a pasted list of names (one per line, or separated by commas or tabs). */
+  function studentsFromText(text, max) {
+    var limit = max || 48;
+    var seen = {};
+    var out = [];
+    String(text || '').split(/[\n,\t]+/).forEach(function (raw) {
+      var name = raw.replace(/^\s*\d+[.)]?\s*/, '').trim().slice(0, 12);
+      if (!name || seen[name] || out.length >= limit) return;
+      seen[name] = true;
+      out.push({ id: 's' + (out.length + 1), name: name, front: false, aisle: false, buddy: null, avoid: [] });
+    });
+    return out;
+  }
+
+  /** Set or clear a two-way rule so both students always agree. kind: 'buddy' or 'avoid'. */
+  function setPair(students, aId, bId, kind) {
+    var byId = {};
+    students.forEach(function (s) { byId[s.id] = s; });
+    var a = byId[aId];
+    if (!a) return students;
+    if (kind === 'buddy') {
+      if (a.buddy && byId[a.buddy] && byId[a.buddy].buddy === aId) byId[a.buddy].buddy = null;
+      a.buddy = bId || null;
+      var b = byId[bId];
+      if (b) {
+        if (b.buddy && byId[b.buddy] && b.buddy !== aId) byId[b.buddy].buddy = null;
+        b.buddy = aId;
+      }
+    } else {
+      (a.avoid || []).forEach(function (o) {
+        if (byId[o]) byId[o].avoid = (byId[o].avoid || []).filter(function (x) { return x !== aId; });
+      });
+      a.avoid = bId ? [bId] : [];
+      if (byId[bId] && byId[bId].avoid.indexOf(aId) < 0) byId[bId].avoid.push(aId);
+    }
+    return students;
+  }
+
+  /** Rows × columns that fit n students, keeping the room close to its current width. */
+  function fitGrid(n, cols) {
+    var c = Math.max(2, Math.min(8, cols || 6));
+    var r = Math.max(2, Math.ceil(n / c));
+    while (r > 8) { c = Math.min(8, c + 1); r = Math.ceil(n / c); }
+    return { rows: r, cols: c };
   }
 
   /** Random layout, used as the baseline the optimiser has to beat. */
@@ -213,6 +285,9 @@
     swap: swap,
     violations: violations,
     shuffleLayout: shuffleLayout,
-    manhattan: manhattan
+    manhattan: manhattan,
+    studentsFromText: studentsFromText,
+    setPair: setPair,
+    fitGrid: fitGrid
   };
 });

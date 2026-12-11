@@ -49,6 +49,8 @@
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
   th{color:var(--muted);font-weight:600;font-size:12px}
+  td input[type=checkbox]{width:18px;height:18px}
+  td select{font:inherit;font-size:12.5px;max-width:92px;border:1px solid var(--line);border-radius:7px;padding:3px}
   input[type=text]{border:1px solid var(--line);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;width:100%}
   footer{padding:26px 0;text-align:center;color:var(--muted);font-size:12.5px}
   @media print{header,button,footer,.noprint{display:none!important}.card{border:0}}
@@ -58,163 +60,286 @@
 <header>
   <div class="wrap">
     <h1>자리이음 <span style="font-size:13px;font-weight:400;color:#a5b4fc">Jari</span></h1>
-    <p>앞자리가 필요한 학생, 붙여야 하는 짝, 떨어뜨려야 하는 짝을 넣으면 규칙을 가장 적게 어기는 배치를 찾습니다. 지키지 못한 규칙은 숨기지 않고 그대로 보여 줍니다.</p>
+    <p data-en="Tell it who needs the front, who should sit together and who must be kept apart. It finds the seating that breaks the fewest rules and lists every rule it could not keep.">앞자리가 필요한 학생, 붙여야 하는 짝, 떨어뜨려야 하는 짝을 넣으면 규칙을 가장 적게 어기는 배치를 찾습니다. 지키지 못한 규칙은 숨기지 않고 그대로 보여 줍니다.</p>
+    <button class="ghost" id="langBtn" style="margin-top:8px;font-size:12px;padding:4px 10px">English</button>
   </div>
 </header>
 <main class="wrap">
   <div class="grid2">
     <div>
       <div class="card">
-        <h2>교실 <span class="muted" id="gridLabel"></span></h2>
-        <div class="front">↑ 칠판</div>
+        <h2><span data-en="Classroom">교실</span> <span class="muted" id="gridLabel"></span></h2>
+        <div class="front" data-en="↑ Board">↑ 칠판</div>
         <div class="board" id="board"></div>
-        <p class="muted" style="margin-top:10px">자리를 눌러 두 곳을 고르면 서로 바꿉니다. 자물쇠를 누르면 그 자리는 고정되어 최적화가 건드리지 않습니다.</p>
+        <p class="muted" style="margin-top:10px" data-en="Pick two seats (click, or Tab then Enter) to swap them. The lock keeps a seat where it is when you optimise.">자리를 눌러 두 곳을 고르면 서로 바꿉니다. 자물쇠를 누르면 그 자리는 고정되어 최적화가 건드리지 않습니다. 키보드는 Tab으로 옮기고 Enter로 고릅니다.</p>
       </div>
       <div class="card">
-        <h2>남은 규칙 위반 <span class="muted" id="vCount"></span></h2>
-        <ul class="v" id="violations"></ul>
+        <h2><span data-en="Rules still broken">남은 규칙 위반</span> <span class="muted" id="vCount"></span></h2>
+        <ul class="v" id="violations" aria-live="polite"></ul>
       </div>
     </div>
     <div>
       <div class="card">
-        <h2>점수</h2>
-        <div class="score"><b id="score">—</b><span class="muted">낮을수록 좋음</span></div>
+        <h2 data-en="Penalty score">점수</h2>
+        <div class="score" aria-live="polite"><b id="score">—</b><span class="muted" data-en="lower is better">낮을수록 좋음</span></div>
         <div class="bars">
-          <div class="bar"><span>무작위 배치</span><b id="randScore">—</b></div>
-          <div class="bar"><span>최적화</span><b id="optScore">—</b></div>
+          <div class="bar"><span data-en="Random seating">무작위 배치</span><b id="randScore">—</b></div>
+          <div class="bar"><span data-en="Optimised">최적화</span><b id="optScore">—</b></div>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="primary" id="optBtn">자리 최적화</button>
-          <button class="ghost" id="randBtn">무작위로</button>
-          <button class="ghost" id="resetBtn">처음으로</button>
+          <button class="primary" id="optBtn" data-en="Optimise seats">자리 최적화</button>
+          <button class="ghost" id="randBtn" data-en="Shuffle">무작위로</button>
+          <button class="ghost" id="resetBtn" data-en="Start over">처음으로</button>
         </div>
-        <p class="muted" style="margin-top:8px">무작위 배치는 같은 조건에서 학생을 섞기만 한 경우입니다. 최적화는 두 자리를 바꾸는 시도 6,000번을 담금질로 훑습니다.</p>
+        <p class="muted" style="margin-top:8px" data-en="Random seating is the same students shuffled. Optimise tries 6,000 two-seat swaps with simulated annealing.">무작위 배치는 같은 조건에서 학생을 섞기만 한 경우입니다. 최적화는 두 자리를 바꾸는 시도 6,000번을 담금질로 훑습니다.</p>
       </div>
       <div class="card">
-        <h2>교실 크기</h2>
+        <h2 data-en="Room size">교실 크기</h2>
         <div class="row">
-          <select id="rows"></select><span class="muted">줄</span>
-          <select id="cols"></select><span class="muted">칸</span>
+          <select id="rows" aria-label="줄 수"></select><span class="muted" data-en="rows">줄</span>
+          <select id="cols" aria-label="칸 수"></select><span class="muted" data-en="columns">칸</span>
+          <select id="frontRows" aria-label="앞자리로 볼 줄 수"><option value="1">1</option><option value="2">2</option></select><span class="muted" data-en="front row(s)">줄까지 앞자리</span>
         </div>
       </div>
       <div class="card noprint">
-        <h2>학생 규칙</h2>
-        <table><thead><tr><th>이름</th><th>규칙</th></tr></thead><tbody id="roster"></tbody></table>
-        <p class="muted" style="margin-top:8px">예시 명단입니다. 이름을 바꾸거나 규칙을 켜고 끄면 바로 다시 계산됩니다.</p>
+        <h2 data-en="Students and rules">학생과 규칙</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th data-en="Name">이름</th><th title="앞자리" data-en="Front">앞</th><th title="통로" data-en="Aisle">통로</th><th data-en="Sit with">짝</th><th data-en="Keep apart">분리</th><th></th></tr></thead><tbody id="roster"></tbody></table></div>
         <div class="row" style="margin-top:8px">
-          <button class="ghost" id="printBtn">배치표 인쇄</button>
+          <button class="ghost" id="addBtn" data-en="Add a student">학생 추가</button>
+          <button class="ghost" id="printBtn" data-en="Print the chart">배치표 인쇄</button>
         </div>
+        <details style="margin-top:10px">
+          <summary class="muted" data-en="Paste a class list">우리 반 명단 붙여 넣기</summary>
+          <textarea id="names" rows="5" style="width:100%;margin-top:6px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:6px" aria-label="명단"></textarea>
+          <div class="row" style="margin-top:6px"><button class="primary" id="namesBtn" data-en="Use this list">이 명단으로 바꾸기</button><span class="muted" id="namesMsg"></span></div>
+        </details>
+        <p class="muted" style="margin-top:8px" data-en="Names and rules stay in this browser only; nothing is sent anywhere.">명단과 규칙은 이 브라우저에만 저장되고 어디로도 보내지 않습니다.</p>
+        <div class="row"><button class="ghost" id="wipeBtn" data-en="Delete the list from this device">이 기기에서 명단 지우기</button></div>
       </div>
     </div>
   </div>
 </main>
-<footer>자리이음 · 규칙 기반 교실 자리 배치 도구 · 계산은 이 브라우저 안에서만 합니다.</footer>
+<footer data-en="Jari · rule-aware classroom seating · everything runs in this browser.">자리이음 · 규칙 기반 교실 자리 배치 도구 · 계산은 이 브라우저 안에서만 합니다.</footer>
 <script src="engine.js"></script>
 <script>
 (function(){
   var J = window.Jari;
   var $ = function(id){ return document.getElementById(id); };
-  var state = { rows: 3, cols: 4, students: J.SAMPLE_STUDENTS.map(function(s){ return Object.assign({}, s, {avoid: (s.avoid||[]).slice()}); }), layout: null, sel: null, lastOpt: null, lastRand: null };
+  var KEY = 'jari.class.v1';
+  var EN = new URLSearchParams(location.search).get('lang') === 'en';
+  function T(ko, en){ return EN ? en : ko; }
+
+  function sample(){ return J.SAMPLE_STUDENTS.map(function(s){ return Object.assign({}, s, {avoid: (s.avoid||[]).slice()}); }); }
+  var state = { rows: 3, cols: 4, frontRows: 1, students: sample(), layout: null, sel: null, lastOpt: null, lastRand: null };
+  function rules(){ return { frontRows: state.frontRows }; }
+  function byId(id){ for (var i = 0; i < state.students.length; i++) if (state.students[i].id === id) return state.students[i]; return null; }
+
+  // --- saving: names and rules stay on this device -------------------------
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        rows: state.rows, cols: state.cols, frontRows: state.frontRows, students: state.students,
+        seats: state.layout.map(function(s){ return { id: s.student ? s.student.id : null, locked: !!s.locked }; })
+      }));
+    } catch(e){}
+  }
+  function load(){
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!d || !d.students || !d.students.length) return false;
+      state.rows = d.rows; state.cols = d.cols; state.frontRows = d.frontRows || 1; state.students = d.students;
+      state.layout = J.emptyLayout(state.rows, state.cols);
+      d.seats.forEach(function(s, i){ if (state.layout[i]){ state.layout[i].student = s.id ? byId(s.id) : null; state.layout[i].locked = s.locked; } });
+      var placed = {};
+      state.layout.forEach(function(s){ if (s.student) placed[s.student.id] = true; });
+      state.students.forEach(function(st){ if (!placed[st.id]) placeInEmpty(st); });
+      return true;
+    } catch(e){ return false; }
+  }
 
   function build(){
     state.layout = J.placeStudents(state.rows, state.cols, state.students);
     state.lastOpt = null; state.lastRand = null; state.sel = null;
-    render();
+    render(); renderRoster();
+  }
+  function placeInEmpty(st){
+    for (var i = 0; i < state.layout.length; i++) if (!state.layout[i].student){ state.layout[i].student = st; return true; }
+    return false;
   }
 
   function ruleTags(st){
     var t = [];
-    if (st.front) t.push('<span class="pill front">앞자리</span>');
-    if (st.aisle) t.push('<span class="pill aisle">통로</span>');
-    if (st.buddy) t.push('<span class="pill buddy">짝</span>');
-    if (st.avoid && st.avoid.length) t.push('<span class="pill avoid">분리</span>');
+    if (st.front) t.push('<span class="pill front">' + T('앞자리', 'front') + '</span>');
+    if (st.aisle) t.push('<span class="pill aisle">' + T('통로', 'aisle') + '</span>');
+    if (st.buddy) t.push('<span class="pill buddy">' + T('짝', 'with') + '</span>');
+    if (st.avoid && st.avoid.length) t.push('<span class="pill avoid">' + T('분리', 'apart') + '</span>');
     return t.join('') || '<span class="muted">—</span>';
   }
 
   function render(){
-    $('gridLabel').textContent = state.rows + '줄 × ' + state.cols + '칸';
+    $('gridLabel').textContent = T(state.rows + '줄 × ' + state.cols + '칸', state.rows + ' rows × ' + state.cols + ' columns');
     var b = $('board');
     b.style.gridTemplateColumns = 'repeat(' + state.cols + ', minmax(0,1fr))';
+    var v = J.violations(state.layout, rules(), EN ? 'en' : 'ko');
     var bad = {};
-    J.violations(state.layout).forEach(function(v){ bad[v.student.id] = true; });
+    v.forEach(function(x){ bad[x.student.id] = true; if (x.other) bad[x.other.id] = true; });
     b.innerHTML = state.layout.map(function(s, i){
       var cls = 'seat';
       if (!s.student) cls += ' empty';
       if (s.student && bad[s.student.id]) cls += ' flag';
       if (s.locked) cls += ' locked';
       if (state.sel === i) cls += ' sel';
-      return '<div class="' + cls + '" data-i="' + i + '" role="button" tabindex="0" aria-label="' + (s.student ? s.student.name : '빈 자리') + '">' +
-        '<button class="lock" data-lock="' + i + '" aria-label="고정">' + (s.locked ? '🔒' : '🔓') + '</button>' +
-        '<div class="name">' + (s.student ? escapeHtml(s.student.name) : '빈 자리') + '</div>' +
+      var name = s.student ? s.student.name : T('빈 자리', 'empty');
+      return '<div class="' + cls + '" data-i="' + i + '" role="button" tabindex="0" aria-pressed="' + (state.sel === i) + '" aria-label="' + escapeHtml(name + ', ' + (s.row + 1) + T('행 ', ' row ') + (s.col + 1) + T('열', ' column')) + '">' +
+        '<button class="lock" data-lock="' + i + '" aria-pressed="' + !!s.locked + '" aria-label="' + T('자리 고정', 'Lock seat') + '">' + (s.locked ? '🔒' : '🔓') + '</button>' +
+        '<div class="name">' + escapeHtml(name) + '</div>' +
         (s.student ? '<div class="tags">' + ruleTags(s.student) + '</div>' : '') + '</div>';
     }).join('');
-
-    var c = J.cost(state.layout).total;
-    $('score').textContent = c;
+    $('score').textContent = J.cost(state.layout, rules()).total;
     $('randScore').textContent = state.lastRand === null ? '—' : state.lastRand;
     $('optScore').textContent = state.lastOpt === null ? '—' : state.lastOpt;
-
-    var v = J.violations(state.layout);
-    $('vCount').textContent = v.length ? v.length + '건' : '없음';
-    $('violations').innerHTML = v.length ? v.map(function(x){ return '<li>' + escapeHtml(x.text) + '</li>'; }).join('') : '<li class="muted">모든 규칙을 지켰습니다.</li>';
+    $('vCount').textContent = v.length ? T(v.length + '건', v.length + '') : T('없음', 'none');
+    $('violations').innerHTML = v.length ? v.map(function(x){ return '<li>' + escapeHtml(x.text) + '</li>'; }).join('') : '<li class="muted">' + T('모든 규칙을 지켰습니다.', 'Every rule is kept.') + '</li>';
+    save();
   }
-
   function escapeHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
+  // --- seats: mouse and keyboard ---------------------------------------------
+  function pickSeat(i){
+    if (state.sel === null){ state.sel = i; render(); focusSeat(i); return; }
+    if (state.sel === i){ state.sel = null; render(); focusSeat(i); return; }
+    var res = J.swap(state.layout, state.sel, i);
+    state.sel = null;
+    if (!res.ok) alert(T(res.reason, 'A locked seat cannot be swapped.'));
+    render(); focusSeat(i);
+  }
+  function focusSeat(i){ var el = document.querySelector('.seat[data-i="' + i + '"]'); if (el) el.focus(); }
   $('board').addEventListener('click', function(e){
     var lock = e.target.getAttribute('data-lock');
     if (lock !== null){
       var li = Number(lock); state.layout[li].locked = !state.layout[li].locked; render(); return;
     }
     var seat = e.target.closest('.seat');
-    if (!seat) return;
-    var i = Number(seat.getAttribute('data-i'));
-    if (state.sel === null){ state.sel = i; render(); return; }
-    if (state.sel === i){ state.sel = null; render(); return; }
-    var res = J.swap(state.layout, state.sel, i);
-    state.sel = null;
-    if (!res.ok) alert(res.reason);
-    render();
+    if (seat) pickSeat(Number(seat.getAttribute('data-i')));
+  });
+  $('board').addEventListener('keydown', function(e){
+    var seat = e.target.closest && e.target.closest('.seat');
+    if (!seat || e.target.classList.contains('lock')) return;
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pickSeat(Number(seat.getAttribute('data-i'))); }
   });
 
   $('optBtn').onclick = function(){
-    var res = J.optimise(state.layout, state.students, { iterations: 6000, seed: 20100516 });
+    var res = J.optimise(state.layout, state.students, { iterations: 6000, seed: 20100516, rules: rules() });
     state.layout = res.layout;
     state.lastOpt = res.cost;
-    if (state.lastRand === null) state.lastRand = J.cost(J.shuffleLayout(J.placeStudents(state.rows, state.cols, state.students), 7)).total;
+    if (state.lastRand === null) state.lastRand = J.cost(J.shuffleLayout(J.placeStudents(state.rows, state.cols, state.students), 7), rules()).total;
     render();
   };
   $('randBtn').onclick = function(){
     var l = J.shuffleLayout(J.placeStudents(state.rows, state.cols, state.students), 7);
-    state.layout = l; state.lastRand = J.cost(l).total; state.sel = null; render();
+    state.layout = l; state.lastRand = J.cost(l, rules()).total; state.sel = null; render();
   };
   $('resetBtn').onclick = function(){ build(); };
   $('printBtn').onclick = function(){ window.print(); };
 
+  // --- roster: names and every rule are editable -------------------------------
+  function options(st, current){
+    return '<option value="">—</option>' + state.students.filter(function(o){ return o.id !== st.id; }).map(function(o){
+      return '<option value="' + o.id + '"' + (o.id === current ? ' selected' : '') + '>' + escapeHtml(o.name) + '</option>';
+    }).join('');
+  }
   function renderRoster(){
     $('roster').innerHTML = state.students.map(function(s, i){
-      return '<tr><td><input type="text" data-i="' + i + '" value="' + escapeHtml(s.name) + '"></td><td>' + ruleTags(s) + '</td></tr>';
+      return '<tr>' +
+        '<td><input type="text" data-i="' + i + '" value="' + escapeHtml(s.name) + '" aria-label="' + T('이름', 'Name') + '"></td>' +
+        '<td><input type="checkbox" data-f="front" data-s="' + i + '"' + (s.front ? ' checked' : '') + ' aria-label="' + escapeHtml(s.name) + T(' 앞자리', ' needs the front') + '"></td>' +
+        '<td><input type="checkbox" data-f="aisle" data-s="' + i + '"' + (s.aisle ? ' checked' : '') + ' aria-label="' + escapeHtml(s.name) + T(' 통로', ' needs an aisle') + '"></td>' +
+        '<td><select data-f="buddy" data-s="' + i + '" aria-label="' + escapeHtml(s.name) + T('의 짝', ' sits with') + '">' + options(s, s.buddy) + '</select></td>' +
+        '<td><select data-f="avoid" data-s="' + i + '" aria-label="' + escapeHtml(s.name) + T('와 떨어뜨릴 학생', ' kept apart from') + '">' + options(s, (s.avoid || [])[0]) + '</select></td>' +
+        '<td><button class="ghost" data-del="' + i + '" aria-label="' + escapeHtml(s.name) + T(' 빼기', ' remove') + '" style="padding:2px 7px">×</button></td>' +
+        '</tr>';
     }).join('');
   }
   $('roster').addEventListener('change', function(e){
-    var i = Number(e.target.getAttribute('data-i'));
-    if (isNaN(i)) return;
-    state.students[i].name = e.target.value.slice(0, 10) || ('학생' + (i + 1));
-    state.layout.forEach(function(s){ if (s.student && s.student.id === state.students[i].id) s.student.name = state.students[i].name; });
+    var t = e.target;
+    if (t.hasAttribute('data-i')){
+      var i = Number(t.getAttribute('data-i'));
+      state.students[i].name = t.value.trim().slice(0, 12) || (T('학생', 'Student ') + (i + 1));
+      render(); renderRoster(); return;
+    }
+    var st = state.students[Number(t.getAttribute('data-s'))];
+    var f = t.getAttribute('data-f');
+    if (!st || !f) return;
+    if (f === 'front' || f === 'aisle') st[f] = t.checked;
+    else J.setPair(state.students, st.id, t.value || null, f);
+    state.lastOpt = null;
     render(); renderRoster();
   });
+  $('roster').addEventListener('click', function(e){
+    var d = e.target.getAttribute('data-del');
+    if (d === null) return;
+    var st = state.students[Number(d)];
+    J.setPair(state.students, st.id, null, 'buddy');
+    J.setPair(state.students, st.id, null, 'avoid');
+    state.students.splice(Number(d), 1);
+    state.layout.forEach(function(s){ if (s.student && s.student.id === st.id) s.student = null; });
+    render(); renderRoster();
+  });
+  $('addBtn').onclick = function(){
+    var n = 1; while (byId('s' + n) || byId('n' + n)) n++;
+    var st = { id: 'n' + n, name: T('학생', 'Student ') + (state.students.length + 1), front: false, aisle: false, buddy: null, avoid: [] };
+    state.students.push(st);
+    if (!placeInEmpty(st)){ var g = J.fitGrid(state.students.length, state.cols); state.rows = g.rows; state.cols = g.cols; syncSize(); build(); return; }
+    render(); renderRoster();
+  };
+  $('namesBtn').onclick = function(){
+    var list = J.studentsFromText($('names').value);
+    if (list.length < 2){ $('namesMsg').textContent = T('두 명 이상 넣어 주세요.', 'Add at least two names.'); return; }
+    var g = J.fitGrid(list.length, Math.max(state.cols, 6));
+    state.students = list; state.rows = g.rows; state.cols = g.cols;
+    syncSize(); build();
+    $('namesMsg').textContent = T(list.length + '명으로 바꿨습니다. 규칙을 켠 뒤 자리 최적화를 누르세요.', list.length + ' students loaded. Set their rules, then press Optimise.');
+  };
+  $('wipeBtn').onclick = function(){
+    if (!confirm(T('이 기기에 저장된 명단과 규칙을 지우고 예시 명단으로 돌아갑니다. 계속할까요?', 'This deletes the saved list and rules on this device and goes back to the sample. Continue?'))) return;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    state.students = sample(); state.rows = 3; state.cols = 4; state.frontRows = 1;
+    syncSize(); build();
+  };
 
+  // --- room size -------------------------------------------------------------
   var rowsSel = $('rows'), colsSel = $('cols');
-  for (var r = 2; r <= 6; r++) rowsSel.innerHTML += '<option value="' + r + '"' + (r === state.rows ? ' selected' : '') + '>' + r + '</option>';
-  for (var c = 2; c <= 8; c++) colsSel.innerHTML += '<option value="' + c + '"' + (c === state.cols ? ' selected' : '') + '>' + c + '</option>';
+  for (var r = 2; r <= 8; r++) rowsSel.innerHTML += '<option value="' + r + '">' + r + '</option>';
+  for (var c = 2; c <= 8; c++) colsSel.innerHTML += '<option value="' + c + '">' + c + '</option>';
+  function syncSize(){ rowsSel.value = state.rows; colsSel.value = state.cols; $('frontRows').value = state.frontRows; }
   function resize(){
     var rows = Number(rowsSel.value), cols = Number(colsSel.value);
-    if (rows * cols < state.students.length){ alert('자리가 학생 수보다 적습니다. 학생을 줄이거나 교실을 키워 주세요.'); rowsSel.value = state.rows; colsSel.value = state.cols; return; }
+    if (rows * cols < state.students.length){ alert(T('자리가 학생 수보다 적습니다. 학생을 줄이거나 교실을 키워 주세요.', 'There are fewer seats than students. Remove students or enlarge the room.')); syncSize(); return; }
     state.rows = rows; state.cols = cols; build();
   }
   rowsSel.onchange = resize; colsSel.onchange = resize;
+  $('frontRows').onchange = function(){ state.frontRows = Number($('frontRows').value); state.lastOpt = null; render(); };
 
-  build(); renderRoster();
+  // --- language --------------------------------------------------------------
+  function applyLang(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function(el){
+      if (!el.hasAttribute('data-ko')) el.setAttribute('data-ko', el.innerHTML);
+      el.innerHTML = EN ? el.getAttribute('data-en') : el.getAttribute('data-ko');
+    });
+    document.documentElement.lang = EN ? 'en' : 'ko';
+    $('langBtn').textContent = EN ? '한국어' : 'English';
+    $('names').placeholder = T('한 줄에 한 명 (번호는 빼도 됩니다)', 'One name per line (numbers are removed)');
+  }
+  $('langBtn').onclick = function(){
+    EN = !EN;
+    var u = new URL(location.href);
+    if (EN) u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+    history.replaceState(null, '', u);
+    applyLang(); render(); renderRoster();
+  };
+
+  applyLang();
+  if (load()){ syncSize(); render(); renderRoster(); } else { syncSize(); build(); }
   window.__jari = state;
 })();
 </script>
