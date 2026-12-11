@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자리이음 — 규칙을 지키는 자리 배치</title>
+<style>
+  :root{--ink:#1b1d22;--muted:#606a76;--line:#e0e4e9;--bg:#f6f7f9;--card:#fff;--accent:#4f46e5;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:#1e1b4b;color:#eef2ff;padding:22px 20px 18px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+  header h1{margin:0 0 4px;font-size:24px;letter-spacing:-.4px}
+  header p{margin:0;color:#c7c9f5;font-size:14px}
+  main{padding:18px 0 70px}
+  .grid2{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;padding:8px 12px}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  button.ghost{background:#f1f2fb}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .board{display:grid;gap:8px;margin-top:6px}
+  .seat{position:relative;border:1px solid var(--line);border-radius:11px;background:#fbfbfe;padding:10px 8px;min-height:64px;text-align:center;cursor:pointer;user-select:none}
+  .seat .name{font-weight:600;font-size:14px}
+  .seat .tags{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3}
+  .seat.empty{background:#f4f5f9;color:#a2a8b5}
+  .seat.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .seat.flag{background:#fef2f2;border-color:#f3c2c2}
+  .seat.locked{box-shadow:inset 0 0 0 2px #c7d2fe}
+  .seat .lock{position:absolute;top:4px;right:5px;font-size:11px;color:#6366f1;background:none;border:0;padding:2px}
+  .front{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .score{display:flex;gap:14px;align-items:baseline}
+  .score b{font-size:30px;line-height:1}
+  .bars{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .bar{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfbfe}
+  .bar span{display:block;font-size:12px;color:var(--muted)}
+  .bar b{font-size:18px}
+  ul.v{list-style:none;margin:0;padding:0;font-size:13.5px}
+  ul.v li{padding:7px 0;border-bottom:1px dashed var(--line)}
+  ul.v li:last-child{border-bottom:0}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;margin-right:6px}
+  .pill.front{background:#e0e7ff;color:#3730a3}
+  .pill.aisle{background:#dbeafe;color:#1e40af}
+  .pill.buddy{background:#dcfce7;color:#166534}
+  .pill.avoid{background:#fee2e2;color:#991b1b}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  input[type=text]{border:1px solid var(--line);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;width:100%}
+  footer{padding:26px 0;text-align:center;color:var(--muted);font-size:12.5px}
+  @media print{header,button,footer,.noprint{display:none!important}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>자리이음 <span style="font-size:13px;font-weight:400;color:#a5b4fc">Jari</span></h1>
+    <p>앞자리가 필요한 학생, 붙여야 하는 짝, 떨어뜨려야 하는 짝을 넣으면 규칙을 가장 적게 어기는 배치를 찾습니다. 지키지 못한 규칙은 숨기지 않고 그대로 보여 줍니다.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>교실 <span class="muted" id="gridLabel"></span></h2>
+        <div class="front">↑ 칠판</div>
+        <div class="board" id="board"></div>
+        <p class="muted" style="margin-top:10px">자리를 눌러 두 곳을 고르면 서로 바꿉니다. 자물쇠를 누르면 그 자리는 고정되어 최적화가 건드리지 않습니다.</p>
+      </div>
+      <div class="card">
+        <h2>남은 규칙 위반 <span class="muted" id="vCount"></span></h2>
+        <ul class="v" id="violations"></ul>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>점수</h2>
+        <div class="score"><b id="score">—</b><span class="muted">낮을수록 좋음</span></div>
+        <div class="bars">
+          <div class="bar"><span>무작위 배치</span><b id="randScore">—</b></div>
+          <div class="bar"><span>최적화</span><b id="optScore">—</b></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="optBtn">자리 최적화</button>
+          <button class="ghost" id="randBtn">무작위로</button>
+          <button class="ghost" id="resetBtn">처음으로</button>
+        </div>
+        <p class="muted" style="margin-top:8px">무작위 배치는 같은 조건에서 학생을 섞기만 한 경우입니다. 최적화는 두 자리를 바꾸는 시도 6,000번을 담금질로 훑습니다.</p>
+      </div>
+      <div class="card">
+        <h2>교실 크기</h2>
+        <div class="row">
+          <select id="rows"></select><span class="muted">줄</span>
+          <select id="cols"></select><span class="muted">칸</span>
+        </div>
+      </div>
+      <div class="card noprint">
+        <h2>학생 규칙</h2>
+        <table><thead><tr><th>이름</th><th>규칙</th></tr></thead><tbody id="roster"></tbody></table>
+        <p class="muted" style="margin-top:8px">예시 명단입니다. 이름을 바꾸거나 규칙을 켜고 끄면 바로 다시 계산됩니다.</p>
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" id="printBtn">배치표 인쇄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>자리이음 · 규칙 기반 교실 자리 배치 도구 · 계산은 이 브라우저 안에서만 합니다.</footer>
+<script src="engine.js"></script>
+<script>
+(function(){
+  var J = window.Jari;
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { rows: 3, cols: 4, students: J.SAMPLE_STUDENTS.map(function(s){ return Object.assign({}, s, {avoid: (s.avoid||[]).slice()}); }), layout: null, sel: null, lastOpt: null, lastRand: null };
+
+  function build(){
+    state.layout = J.placeStudents(state.rows, state.cols, state.students);
+    state.lastOpt = null; state.lastRand = null; state.sel = null;
+    render();
+  }
+
+  function ruleTags(st){
+    var t = [];
+    if (st.front) t.push('<span class="pill front">앞자리</span>');
+    if (st.aisle) t.push('<span class="pill aisle">통로</span>');
+    if (st.buddy) t.push('<span class="pill buddy">짝</span>');
+    if (st.avoid && st.avoid.length) t.push('<span class="pill avoid">분리</span>');
+    return t.join('') || '<span class="muted">—</span>';
+  }
+
+  function render(){
+    $('gridLabel').textContent = state.rows + '줄 × ' + state.cols + '칸';
+    var b = $('board');
+    b.style.gridTemplateColumns = 'repeat(' + state.cols + ', minmax(0,1fr))';
+    var bad = {};
+    J.violations(state.layout).forEach(function(v){ bad[v.student.id] = true; });
+    b.innerHTML = state.layout.map(function(s, i){
+      var cls = 'seat';
+      if (!s.student) cls += ' empty';
+      if (s.student && bad[s.student.id]) cls += ' flag';
+      if (s.locked) cls += ' locked';
+      if (state.sel === i) cls += ' sel';
+      return '<div class="' + cls + '" data-i="' + i + '" role="button" tabindex="0" aria-label="' + (s.student ? s.student.name : '빈 자리') + '">' +
+        '<button class="lock" data-lock="' + i + '" aria-label="고정">' + (s.locked ? '🔒' : '🔓') + '</button>' +
+        '<div class="name">' + (s.student ? escapeHtml(s.student.name) : '빈 자리') + '</div>' +
+        (s.student ? '<div class="tags">' + ruleTags(s.student) + '</div>' : '') + '</div>';
+    }).join('');
+
+    var c = J.cost(state.layout).total;
+    $('score').textContent = c;
+    $('randScore').textContent = state.lastRand === null ? '—' : state.lastRand;
+    $('optScore').textContent = state.lastOpt === null ? '—' : state.lastOpt;
+
+    var v = J.violations(state.layout);
+    $('vCount').textContent = v.length ? v.length + '건' : '없음';
+    $('violations').innerHTML = v.length ? v.map(function(x){ return '<li>' + escapeHtml(x.text) + '</li>'; }).join('') : '<li class="muted">모든 규칙을 지켰습니다.</li>';
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  $('board').addEventListener('click', function(e){
+    var lock = e.target.getAttribute('data-lock');
+    if (lock !== null){
+      var li = Number(lock); state.layout[li].locked = !state.layout[li].locked; render(); return;
+    }
+    var seat = e.target.closest('.seat');
+    if (!seat) return;
+    var i = Number(seat.getAttribute('data-i'));
+    if (state.sel === null){ state.sel = i; render(); return; }
+    if (state.sel === i){ state.sel = null; render(); return; }
+    var res = J.swap(state.layout, state.sel, i);
+    state.sel = null;
+    if (!res.ok) alert(res.reason);
+    render();
+  });
+
+  $('optBtn').onclick = function(){
+    var res = J.optimise(state.layout, state.students, { iterations: 6000, seed: 20100516 });
+    state.layout = res.layout;
+    state.lastOpt = res.cost;
+    if (state.lastRand === null) state.lastRand = J.cost(J.shuffleLayout(J.placeStudents(state.rows, state.cols, state.students), 7)).total;
+    render();
+  };
+  $('randBtn').onclick = function(){
+    var l = J.shuffleLayout(J.placeStudents(state.rows, state.cols, state.students), 7);
+    state.layout = l; state.lastRand = J.cost(l).total; state.sel = null; render();
+  };
+  $('resetBtn').onclick = function(){ build(); };
+  $('printBtn').onclick = function(){ window.print(); };
+
+  function renderRoster(){
+    $('roster').innerHTML = state.students.map(function(s, i){
+      return '<tr><td><input type="text" data-i="' + i + '" value="' + escapeHtml(s.name) + '"></td><td>' + ruleTags(s) + '</td></tr>';
+    }).join('');
+  }
+  $('roster').addEventListener('change', function(e){
+    var i = Number(e.target.getAttribute('data-i'));
+    if (isNaN(i)) return;
+    state.students[i].name = e.target.value.slice(0, 10) || ('학생' + (i + 1));
+    state.layout.forEach(function(s){ if (s.student && s.student.id === state.students[i].id) s.student.name = state.students[i].name; });
+    render(); renderRoster();
+  });
+
+  var rowsSel = $('rows'), colsSel = $('cols');
+  for (var r = 2; r <= 6; r++) rowsSel.innerHTML += '<option value="' + r + '"' + (r === state.rows ? ' selected' : '') + '>' + r + '</option>';
+  for (var c = 2; c <= 8; c++) colsSel.innerHTML += '<option value="' + c + '"' + (c === state.cols ? ' selected' : '') + '>' + c + '</option>';
+  function resize(){
+    var rows = Number(rowsSel.value), cols = Number(colsSel.value);
+    if (rows * cols < state.students.length){ alert('자리가 학생 수보다 적습니다. 학생을 줄이거나 교실을 키워 주세요.'); rowsSel.value = state.rows; colsSel.value = state.cols; return; }
+    state.rows = rows; state.cols = cols; build();
+  }
+  rowsSel.onchange = resize; colsSel.onchange = resize;
+
+  build(); renderRoster();
+  window.__jari = state;
+})();
+</script>
+</body>
+</html>
